@@ -1,0 +1,8 @@
+body{
+    background: #202020;
+}
+
+#game-canvas{
+    background-color: black;
+    border: 5px solid white;
+}
