@@ -1,19 +1,20 @@
 //--------------------
 // Constants
 //--------------------
+
 //canvas
 const CANVAS_ID = 'game-canvas'
 const CANVAS_HEIGHT = 560
 const CANVAS_WIDTH = 1000
 //"ball"
 const BALL_SIZE = 10
-const BALL_INITIAL_SPEED = 2
+const BALL_INITIAL_SPEED = 3
 //paddle
 const PADDLE_WIDTH = 100
 const PADDLE_HEIGHT = 10
-const PADDLE_INITIAL_SPEED = 3
+const PADDLE_INITIAL_SPEED = 5
 //bricks
-const BRICK_WIDTH = 67
+const BRICK_WIDTH = 67      // equally spaced bricks with canvas width of 1000: 10 bricks of width 67px with 30 * 11 horizontal padding(9 between objects and 2 between canvas edges): 670px + 330px = 1000px
 const BRICK_HEIGHT = 10
 const BRICK_H_PADDING = 30
 const BRICK_V_PADDING = 15
@@ -32,12 +33,23 @@ const BRICK_COLORS = [
     'rgb(255,255,153)'
 ]
 
-//Global variables
+const HIGHSCORE_KEY = 'BREAKOUT_HIGHSCORE'
+
+// Global variables
 const canvas = document.getElementById(CANVAS_ID)
 const context = canvas.getContext('2d')
-let score = 0
-let highScore = localStorage.getItem('BREAKOUT_HIGHSCORE') || 0
 
+// Canvas dimensions
+canvas.height = CANVAS_HEIGHT
+canvas.width = CANVAS_WIDTH
+
+// Game states
+let isGameStarted = false
+let isGameOver = false
+let score = 0
+let highScore = parseInt(localStorage.getItem(HIGHSCORE_KEY)) || 0
+
+// Object states
 const keys = {
     right: false,
     left: false,
@@ -52,14 +64,17 @@ const paddle = {
 const ball = {
     x: (CANVAS_WIDTH-BALL_SIZE)/2,
     y: (CANVAS_HEIGHT-50)-(PADDLE_HEIGHT + 5),
-    speed: BALL_INITIAL_SPEED,
     dx: BALL_INITIAL_SPEED * (Math.random() > 0.5 ? -1 : 1),
     dy: -BALL_INITIAL_SPEED,
 }
 
 const bricks = []
 
+// Brick initializer
 function initBricks(){
+    /*
+    Function generates bricks with their attributes and adds them to the bricks array
+    */
     for (let i = 0; i < ROWS; i++){
         for (let j = 0; j < COLUMNS; j++){
             const brick_x = BRICK_OFFSET_LEFT + j * (BRICK_WIDTH + BRICK_H_PADDING)
@@ -74,14 +89,18 @@ function initBricks(){
             })
         }
     }
-    drawBricks()
 }
 
 //--------------------------------------------
 // Draw functions
 //--------------------------------------------
 
+// Objects
+
 function drawOutline(object_x, object_y, object_width, object_height){
+    /* 
+    Function draws '3D' outline on objects. The task didn't define the look of that outline so this is my interpretation
+    */
     context.strokeStyle = 'rgba(255,255,255, 0.5)'
     context.lineWidth = 5
     context.beginPath()
@@ -92,6 +111,9 @@ function drawOutline(object_x, object_y, object_width, object_height){
 }
 
 function drawBricks(){
+    /*
+    Function draws bricks
+    */
     bricks.forEach((brick) => {
         if (!brick.alive){return}
         context.fillStyle = brick.color
@@ -101,6 +123,9 @@ function drawBricks(){
 }
 
 function drawPaddle(){
+    /*
+    Function draws the paddle
+    */
     context.fillStyle = 'rgb(255,255,255)'
     context.fillRect(paddle.x, paddle.y, PADDLE_WIDTH, PADDLE_HEIGHT)
     
@@ -108,96 +133,83 @@ function drawPaddle(){
 }
 
 function drawBall(){
-
+    /*
+    Function draws the ball
+    */
     context.fillStyle = 'rgb(255,255,255)'
     context.fillRect(ball.x, ball.y, BALL_SIZE, BALL_SIZE)
 
     drawOutline(ball.x, ball.y, BALL_SIZE, BALL_SIZE)
 }
 
+// Score
 function drawScore(){
-  const score_x = 20;
-  const score_y = 20;
+    /*
+    Function draws current score and all-time high score
+    */
+    const score_x = 20;
+    const score_y = 20;
 
-  context.font = '18px Helvetica, Verdana, Arial';
-  context.textBaseline = 'top';
-  context.fillStyle = 'white';
-  context.textAlign = 'left';
-  context.fillText(`Score: ${score}`, score_x, score_y);
+    context.font = '18px Helvetica, Verdana, Arial';
+    context.textBaseline = 'top';
+    context.fillStyle = 'white';
+    context.textAlign = 'left';
+    context.fillText(`Score: ${score}`, score_x, score_y);
 
-  context.textAlign = 'right';
-  context.fillText(`Best: ${highScore}`, canvas.width - 100, score_y); // right-aligned 20px from right
+    context.textAlign = 'right';
+    context.fillText(`Best: ${highScore}`, canvas.width - 100, score_y); // right-aligned 20px from right
 }
 
+// Screens
+function drawStartScreen(){
+    /*
+    Function draws the start screen as per the specifications
+    */
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
 
-//----------------------------------
-// Game loop
-//----------------------------------
+    context.font = 'bold 36px Helvetica, Verdana, sans-serif'
+    context.fillStyle = 'white'
+    context.fillText('BREAKOUT', CANVAS_WIDTH/2, CANVAS_HEIGHT/2)
 
-function clearCanvas(){
-    context.fillStyle = 'black'
-    context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
+    context.font = 'italic bold 18px Helvetica, Verdana, sans-serif'
+    context.fillText('Press SPACE to begin', CANVAS_WIDTH/2, CANVAS_HEIGHT/2+36/2+10)
 }
 
-function draw(){
-    drawBall()
-    drawBricks()
-    drawPaddle()
-    drawScore()
+function drawGameOver(){
+    /*
+    Function draws the game over screen
+    */
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+
+    context.font = 'bold 40px Verdana, Helvetica, sans-serif'
+    context.fillStyle = 'yellow'
+    context.fillText('GAME OVER', CANVAS_WIDTH/2, CANVAS_HEIGHT/2)
 }
 
-function loop(){
-    clearCanvas()
-    checkCollisions()
-    ball.x += ball.dx
-    ball.y += ball.dy
-    if (keys.right){
-        paddle.x += paddle.speed
-        if (paddle.x > CANVAS_WIDTH-PADDLE_WIDTH){
-            paddle.x = CANVAS_WIDTH-PADDLE_WIDTH
-        }
-    }
-    if (keys.left){
-        paddle.x -= paddle.speed
-        if (paddle.x < 0){
-            paddle.x = 0
-        }
-    }
-    draw()
-    requestAnimationFrame(loop)
+function drawWin(){
+    /*
+    Function draws the win screen
+    */
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+
+    context.font = 'bold 40px Verdana, Helvetica, sans-serif'
+    context.fillStyle = 'yellow'
+    context.fillText('YOU WIN!', CANVAS_WIDTH/2, CANVAS_HEIGHT/2)
 }
 
-function startGame(){
-    score = 0
-    initBricks()
-    drawPaddle()
-    drawBall()
-    drawScore()
-    requestAnimationFrame(loop)
-}
-
-addEventListener("keydown", (event) => {
-    if (event.key === 'ArrowLeft'){
-        keys.left = true
-    }
-    else if(event.key === 'ArrowRight'){
-        keys.right = true
-    }
-})
-
-addEventListener("keyup", (event) => {
-    if (event.key === 'ArrowLeft'){
-        keys.left = false
-    }
-    else if(event.key === 'ArrowRight'){
-        keys.right = false
-    }
-})
 
 //--------------------------
 // Collisions
 //--------------------------
+
 function rectangleIntersect(first_x, first_y, first_width, first_height, second_x, second_y, second_width, second_height){
+    /*
+    Function checks if two rectangles intersect (used for the ball-brick and ball-paddle collisions) and updates ball's horizontal speed and direction
+    Formulas found online and implemented as such. They are in no way a brainchild of the author, although it was attempted to get some semblance of collision checks 
+    */
     const horizontal_collision = first_x + first_width >= second_x && first_x <= second_x + second_width
     const vertical_collision = first_y + first_height >= second_y && first_y <= second_y + second_height
 
@@ -207,11 +219,12 @@ function rectangleIntersect(first_x, first_y, first_width, first_height, second_
         const left_collision =  Math.abs(first_x + first_width - second_x)
         const right_collision = Math.abs(first_x - second_x + second_width)
         const top_collision = Math.abs(first_y + first_height - second_y)
-        const bottom_collision = Math.abs(first_y <= second_y + second_height)
+        const bottom_collision = Math.abs(first_y - second_y + second_height)
         const minCollision = Math.min(left_collision, right_collision, top_collision, bottom_collision)
 
         const isHorizontal = (minCollision === left_collision || minCollision === right_collision)
         const isVertical = (minCollision === top_collision || minCollision === bottom_collision)
+
         if (isHorizontal){
             ball.dx = -ball.dx
         }
@@ -230,11 +243,16 @@ function rectangleIntersect(first_x, first_y, first_width, first_height, second_
 }
 
 function checkCollisions(){
-    //wall collisions
-    if (ball.x + BALL_SIZE < 0 || ball.x + BALL_SIZE > CANVAS_WIDTH) ball.dx = -ball.dx
-    if (ball.y + BALL_SIZE < 0 || ball.y + BALL_SIZE > CANVAS_HEIGHT) ball.dy = -ball.dy
+    // Left, right and top wall collisions
+    if (ball.x < 0 || ball.x + BALL_SIZE > CANVAS_WIDTH) ball.dx = -ball.dx
+    if (ball.y < 0) ball.dy = -ball.dy
 
-    //brick collisions
+    // Bottom wall collision check (game over state)
+    if (ball.y + BALL_SIZE > CANVAS_HEIGHT){
+        isGameOver = true
+        return
+    }
+    // Brick collisions
     bricks.forEach((brick) => {
         if (!brick.alive) {return}
 
@@ -247,5 +265,119 @@ function checkCollisions(){
     rectangleIntersect(ball.x, ball.y, BALL_SIZE, BALL_SIZE, paddle.x, paddle.y, PADDLE_WIDTH, PADDLE_HEIGHT)
 
 }
-startGame()
-console.log(bricks)
+
+
+//----------------------------------
+// Game loop
+//----------------------------------
+
+// Overwrite canvas ("clear it")
+function clearCanvas(){
+    context.fillStyle = 'black'
+    context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
+}
+
+// Draws objects
+function draw(){
+    drawBall()
+    drawBricks()
+    drawPaddle()
+    drawScore()
+}
+
+// Moves paddle depending on the key pressed
+function movePaddle(){
+    if (keys.right){
+        paddle.x += paddle.speed
+        if (paddle.x > CANVAS_WIDTH-PADDLE_WIDTH){
+            paddle.x = CANVAS_WIDTH-PADDLE_WIDTH
+        }
+    }
+    if (keys.left){
+        paddle.x -= paddle.speed
+        if (paddle.x < 0){
+            paddle.x = 0
+        }
+    }
+}
+
+// Game win
+function winGame(){
+    drawWin()
+    highScore = score > highScore ? score : highScore
+    localStorage.setItem(HIGHSCORE_KEY, highScore)
+}
+
+// Game over
+function gameOver(){
+    drawGameOver()
+    highScore = score > highScore ? score : highScore
+    localStorage.setItem(HIGHSCORE_KEY, highScore)
+}
+
+// Start game
+function startGame(){
+    score = 0
+    initBricks()
+    draw()
+    requestAnimationFrame(loop)
+}
+
+// Game loop (clear everything -> check collisions -> check game over and game win conditions -> update ball -> move paddle -> draw objects -> repeat)
+function loop(){
+    clearCanvas()
+    checkCollisions()
+
+    // Game over
+    if (isGameOver){
+        gameOver()
+        return
+    }
+
+    // Game win
+    if (score == TOTAL_BRICKS) {
+        winGame()
+        return
+    }
+
+    // Move ball
+    ball.x += ball.dx
+    ball.y += ball.dy
+
+    movePaddle()
+    draw()
+    requestAnimationFrame(loop)
+}
+
+
+//---------------------------------------
+// Key press event listeners
+//---------------------------------------
+
+addEventListener("keydown", (event) => {
+    if (event.key === 'ArrowLeft'){
+        keys.left = true
+    }
+    else if(event.key === 'ArrowRight'){
+        keys.right = true
+    }
+
+    if (event.key === ' '){
+        if (!isGameStarted){
+            startGame()
+            isGameStarted = true
+        }
+    }
+})
+
+addEventListener("keyup", (event) => {
+    if (event.key === 'ArrowLeft'){
+        keys.left = false
+    }
+    else if(event.key === 'ArrowRight'){
+        keys.right = false
+    }
+})
+
+//Start the program
+drawStartScreen()

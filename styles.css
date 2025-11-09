@@ -2,6 +2,10 @@ body{
     background: #202020;
 }
 
+#game-title > *{
+    color: white;
+}
+
 #game-canvas{
     background-color: black;
     border: 5px solid white;
