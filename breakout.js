@@ -4,20 +4,23 @@
 
 //canvas
 const CANVAS_ID = 'game-canvas'
-const CANVAS_HEIGHT = 560
 const CANVAS_WIDTH = 1000
+const CANVAS_HEIGHT = 560
 //"ball"
 const BALL_SIZE = 10
-const BALL_INITIAL_SPEED = 3
+const BALL_INITIAL_SPEED = 2
 //paddle
 const PADDLE_WIDTH = 100
 const PADDLE_HEIGHT = 10
-const PADDLE_INITIAL_SPEED = 5
+const PADDLE_INITIAL_SPEED = 4
+
 //bricks
-const BRICK_WIDTH = 67      // equally spaced bricks with canvas width of 1000: 10 bricks of width 67px with 30 * 11 horizontal padding(9 between objects and 2 between canvas edges): 670px + 330px = 1000px
+// equally spaced bricks with canvas width of 1000:
+// 10 bricks of width 67px with 30 * 11 horizontal padding(9 between objects and 2 between canvas edges): 670px + 330px = 1000px
+const BRICK_WIDTH = 67      
 const BRICK_HEIGHT = 10
 const BRICK_H_PADDING = 30
-const BRICK_V_PADDING = 15
+const BRICK_V_PADDING = 30
 const BRICK_OFFSET_TOP = 70
 const BRICK_OFFSET_LEFT = 30
 
@@ -99,7 +102,7 @@ function initBricks(){
 
 function drawOutline(object_x, object_y, object_width, object_height){
     /* 
-    Function draws '3D' outline on objects. The task didn't define the look of that outline so this is my interpretation
+    Function draws '3D' outline on objects. The task didn't define the appearance of that outline so this is my interpretation
     */
     context.strokeStyle = 'rgba(255,255,255, 0.5)'
     context.lineWidth = 5
@@ -115,7 +118,8 @@ function drawBricks(){
     Function draws bricks
     */
     bricks.forEach((brick) => {
-        if (!brick.alive){return}
+        if (!brick.alive) return
+
         context.fillStyle = brick.color
         context.fillRect(brick.x, brick.y, BRICK_WIDTH, BRICK_HEIGHT)
         drawOutline(brick.x, brick.y, BRICK_WIDTH, BRICK_HEIGHT)
@@ -145,19 +149,19 @@ function drawBall(){
 // Score
 function drawScore(){
     /*
-    Function draws current score and all-time high score
+    Function draws the current score and the all-time high score
     */
-    const score_x = 20;
-    const score_y = 20;
+    const score_x = 20
+    const score_y = 20
 
-    context.font = '18px Helvetica, Verdana, Arial';
-    context.textBaseline = 'top';
-    context.fillStyle = 'white';
-    context.textAlign = 'left';
-    context.fillText(`Score: ${score}`, score_x, score_y);
+    context.font = '18px Helvetica, Verdana, Arial'
+    context.textBaseline = 'top'
+    context.fillStyle = 'white'
+    context.textAlign = 'left'
+    context.fillText(`Score: ${score}`, score_x, score_y)
 
-    context.textAlign = 'right';
-    context.fillText(`Best: ${highScore}`, canvas.width - 100, score_y); // right-aligned 20px from right
+    context.textAlign = 'right'
+    context.fillText(`Best: ${highScore}`, canvas.width - 100, score_y)
 }
 
 // Screens
@@ -173,6 +177,7 @@ function drawStartScreen(){
     context.fillText('BREAKOUT', CANVAS_WIDTH/2, CANVAS_HEIGHT/2)
 
     context.font = 'italic bold 18px Helvetica, Verdana, sans-serif'
+    //CANVAS_HEIGHT/2 centers the element, 36/2 moves it by half of the font size of the title downwards and finally 10px is the distance between the two texts
     context.fillText('Press SPACE to begin', CANVAS_WIDTH/2, CANVAS_HEIGHT/2+36/2+10)
 }
 
@@ -207,12 +212,13 @@ function drawWin(){
 
 function rectangleIntersect(first_x, first_y, first_width, first_height, second_x, second_y, second_width, second_height){
     /*
-    Function checks if two rectangles intersect (used for the ball-brick and ball-paddle collisions) and updates ball's horizontal speed and direction
+    Function checks if two rectangles intersect (used for the ball-brick and ball-paddle collisions) and updates the ball's horizontal speed and direction
     Formulas found online and implemented as such. They are in no way a brainchild of the author, although it was attempted to get some semblance of collision checks 
     */
     const horizontal_collision = first_x + first_width >= second_x && first_x <= second_x + second_width
     const vertical_collision = first_y + first_height >= second_y && first_y <= second_y + second_height
 
+    // if both are satisfied then a collision has occured
     if (horizontal_collision && vertical_collision){
 
 
@@ -222,21 +228,27 @@ function rectangleIntersect(first_x, first_y, first_width, first_height, second_
         const bottom_collision = Math.abs(first_y - second_y + second_height)
         const minCollision = Math.min(left_collision, right_collision, top_collision, bottom_collision)
 
+        // checks if minimal overlap is horizontal or vertical
         const isHorizontal = (minCollision === left_collision || minCollision === right_collision)
         const isVertical = (minCollision === top_collision || minCollision === bottom_collision)
-
-        if (isHorizontal){
-            ball.dx = -ball.dx
-        }
-        else if (isVertical){
-            ball.dy = -ball.dy
-        }
-        else if (isHorizontal && isVertical){
+        
+        // if both -> corner hit
+        if (isHorizontal && isVertical){
             ball.dx = -ball.dx
             ball.dy = -ball.dy
             ball.dx *= 1.02
             ball.dy *= 1.02
         }
+
+        // otherwise handle each case seperately
+
+        else if (isHorizontal){
+            ball.dx = -ball.dx
+        }
+        else if (isVertical){
+            ball.dy = -ball.dy
+        }
+
         return true
     }
     return false
@@ -277,7 +289,7 @@ function clearCanvas(){
     context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
 }
 
-// Draws objects
+// Draws objects to the screen
 function draw(){
     drawBall()
     drawBricks()
@@ -340,7 +352,7 @@ function loop(){
         return
     }
 
-    // Move ball
+    // Move the ball
     ball.x += ball.dx
     ball.y += ball.dy
 
@@ -355,13 +367,17 @@ function loop(){
 //---------------------------------------
 
 addEventListener("keydown", (event) => {
+
+    // movement left
     if (event.key === 'ArrowLeft'){
         keys.left = true
     }
+    //movement right
     else if(event.key === 'ArrowRight'){
         keys.right = true
     }
 
+    // space to start game
     if (event.key === ' '){
         if (!isGameStarted){
             startGame()
@@ -371,9 +387,13 @@ addEventListener("keydown", (event) => {
 })
 
 addEventListener("keyup", (event) => {
+
+    // stop movement left
     if (event.key === 'ArrowLeft'){
         keys.left = false
     }
+
+    // stop movement right
     else if(event.key === 'ArrowRight'){
         keys.right = false
     }
